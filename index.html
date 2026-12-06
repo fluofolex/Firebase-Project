@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIBEZ|Complaint & Feedback Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#E9EEF2; --surface:#fff; --ink:#172B3A; --muted:#566673; --line:#CBD5DC;
+    --accent:#0F5C8C; --accent-ink:#fff;
+    --s-submitted:#4A5F70; --s-review:#9A5B00; --s-resolved:#25704A; --s-rejected:#A63A2B;
+    --focus:#0F5C8C;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0E1A23; --surface:#16252F; --ink:#E6EDF2; --muted:#9DB0BD; --line:#2B3E4B;
+      --accent:#5BB0E6; --accent-ink:#08202F;
+      --s-submitted:#9DB0BD; --s-review:#E8B04F; --s-resolved:#6BCB97; --s-rejected:#F08A7B;
+      --focus:#5BB0E6;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif}
+  :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+  header{background:var(--surface);border-bottom:1px solid var(--line)}
+  .bar{max-width:880px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap}
+  .brand{font-weight:700;font-size:1.15rem}
+  .who{display:flex;align-items:center;gap:10px;font-size:.9rem;color:var(--muted)}
+  footer{background:var(--surface);border-top:1px solid var(--line);color:var(--muted)}
+  .footer-inner{max-width:880px;margin:0 auto;padding:14px 20px;font-size:.9rem}
+  main{max-width:880px;margin:0 auto;padding:24px 20px 80px}
+  h1{font-size:1.6rem;margin:.2em 0 .1em}
+  h2{font-size:1.2rem;margin:0 0 12px}
+  p.lead{margin:0 0 20px;color:var(--muted);max-width:60ch}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px}
+  label{display:block;font-weight:700;margin:14px 0 6px}
+  input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:6px;padding:10px 12px}
+  textarea{min-height:140px;resize:vertical}
+  button{font:inherit;font-weight:700;border-radius:6px;padding:10px 16px;cursor:pointer;border:1.5px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+  button.ghost{background:transparent;color:var(--accent)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .tabs{display:flex;gap:6px;margin-bottom:18px;border-bottom:1px solid var(--line)}
+  .tab{background:none;border:none;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);padding:10px 14px}
+  .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+  .row{display:grid;grid-template-columns:1fr 200px;gap:12px}
+  @media(max-width:620px){.row{grid-template-columns:1fr}}
+  .count{font-size:.8rem;color:var(--muted);text-align:right;margin-top:4px}
+  .msg{padding:10px 12px;border-radius:6px;margin:12px 0;font-size:.95rem}
+  .msg.err{background:color-mix(in srgb,var(--s-rejected) 14%,transparent);border:1px solid var(--s-rejected)}
+  .msg.warn{background:color-mix(in srgb,var(--s-review) 14%,transparent);border:1px solid var(--s-review)}
+  .receipt{border:2px dashed var(--accent);border-radius:10px;padding:20px;text-align:center;margin-bottom:16px;background:var(--surface)}
+  .receipt .ref{font-size:2rem;font-weight:700;letter-spacing:.04em;font-variant-numeric:tabular-nums;word-break:break-all}
+  .toolbar{display:grid;grid-template-columns:1fr 190px;gap:12px;margin-bottom:16px}
+  @media(max-width:620px){.toolbar{grid-template-columns:1fr}}
+  .item-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+  .ref-sm{font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.03em}
+  .meta{color:var(--muted);font-size:.88rem}
+  .badge{display:inline-block;font-weight:700;font-size:.85rem;padding:3px 10px;border-radius:99px;border:1.5px solid currentColor}
+  .st-Submitted{color:var(--s-submitted)} .st-In\ review{color:var(--s-review)}
+  .st-Resolved{color:var(--s-resolved)} .st-Rejected{color:var(--s-rejected)}
+  .desc{white-space:pre-wrap;margin:10px 0}
+  details{margin-top:8px} summary{cursor:pointer;color:var(--accent);font-weight:700}
+  ol.hist{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:.9rem}
+  .msgs{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto;margin:10px 0}
+  .msg-b{max-width:85%;padding:8px 12px;border-radius:8px;border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+  .msg-b.mine{align-self:flex-end;border-color:var(--accent)}
+  .msg-b .by{display:block;font-size:.8rem;color:var(--muted);margin-bottom:2px}
+  .reply{display:flex;gap:8px}
+  .reply input{flex:1}
+  .admin-box{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+  .empty{text-align:center;color:var(--muted);padding:30px 10px}
+  .auth{max-width:420px;margin:30px auto}
+  .link{background:none;border:none;color:var(--accent);padding:0;text-decoration:underline;font-weight:400}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand">VIBEZ-Complaint & Feedback Desk</div>
+  <div class="who" id="who" hidden><span id="whoText"></span><button class="ghost" id="signOutBtn">Sign out</button></div>
+</div></header>
+
+<main>
+  <div id="configWarn" class="msg warn" hidden>
+    VIBEZ-Complaint & Feedback Desk is a seamless and fluid web application designed to streamline the process of submitting complaints and suggestions.
+  </div>
+
+  <!-- Auth -->
+  <section id="authView" class="auth" hidden>
+    <div class="card">
+      <h1 id="authTitle">Sign in</h1>
+      <p class="lead">Sign in to send a complaint or suggestion and follow its progress.</p>
+      <form id="authForm" novalidate>
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" minlength="6" required>
+        <div id="authErr" class="msg err" role="alert" hidden></div>
+        <p><button type="submit" id="authSubmit">Sign in</button></p>
+      </form>
+      <p class="meta"><span id="authSwitchText">No account yet?</span> <button class="link" id="authSwitch" type="button">Create one</button></p>
+    </div>
+  </section>
+
+  <!-- App -->
+  <section id="appView" hidden>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tabNew" aria-selected="true">New complaint</button>
+      <button class="tab" role="tab" id="tabList" aria-selected="false">My complaints</button>
+    </div>
+
+    <!-- Submit -->
+    <div id="paneNew">
+      <h1>Tell us what happened</h1>
+      <p class="lead">Choose the closest category and describe the issue or idea. You'll get a reference number to track it.</p>
+      <div id="receipt" class="receipt" hidden aria-live="polite">
+        <div class="meta">Your reference number</div>
+        <div class="ref" id="receiptRef"></div>
+        <p class="meta">Keep it safe. You can also find it under <strong>My complaints</strong>.</p>
+        <button class="ghost" id="copyRef" type="button">Copy reference</button>
+      </div>
+      <form class="card" id="complaintForm" novalidate>
+        <div class="row">
+          <div>
+            <label for="subject" style="margin-top:0">Subject</label>
+            <input id="subject" maxlength="100" required>
+          </div>
+          <div>
+            <label for="category" style="margin-top:0">Category</label>
+            <select id="category" required>
+              <option value="">Select…</option>
+              <option>Service quality</option>
+              <option>Billing</option>
+              <option>Staff conduct</option>
+              <option>Facilities</option>
+              <option>Suggestion</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+        <label for="description">Description</label>
+        <textarea id="description" maxlength="2000" required></textarea>
+        <div class="count"><span id="charCount">0</span>/2000</div>
+        <div id="formErr" class="msg err" role="alert" hidden></div>
+        <p><button type="submit" id="submitBtn">Submit complaint</button></p>
+      </form>
+    </div>
+
+    <!-- List -->
+    <div id="paneList" hidden>
+      <h1 id="listTitle">My complaints</h1>
+      <p class="lead" id="listLead">Search by reference number, subject or description.</p>
+      <div class="toolbar">
+        <div><label for="q" class="meta" style="margin:0 0 4px">Search</label><input id="q" type="search" placeholder="e.g. CMP-2026 or “refund”"></div>
+        <div><label for="statusFilter" class="meta" style="margin:0 0 4px">Status</label>
+          <select id="statusFilter">
+            <option value="">All statuses</option><option>Submitted</option><option>In review</option><option>Resolved</option><option>Rejected</option>
+          </select></div>
+      </div>
+      <div id="listErr" class="msg err" role="alert" hidden></div>
+      <div id="list"></div>
+    </div>
+  </section>
+</main>
+
+  <footer>
+    <div class="footer-inner">&copy; 2026 VIBEZ · Complaint &amp; Feedback Desk. All rights reserved.</div>
+  </footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, collection, query, where, onSnapshot, runTransaction, updateDoc, arrayUnion, serverTimestamp, addDoc, orderBy }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ---------- 1. Paste your Firebase web app config here ---------- */
+const firebaseConfig = {
+    apiKey: "AIzaSyCguVCQroHOiQjkEDK21sd15DpwdEoEzNE",
+    authDomain: "vibez-complaint-and-feedback.firebaseapp.com",
+    projectId: "vibez-complaint-and-feedback",
+    storageBucket: "vibez-complaint-and-feedback.firebasestorage.app",
+    messagingSenderId: "405540792762",
+    appId: "1:405540792762:web:125b93f23c47c48f8dd583",
+    measurementId: "G-9KNKQ5DW6K"
+  };
+/* ---------------------------------------------------------------- */
+
+const $ = id => document.getElementById(id);
+const STATUSES = ["Submitted", "In review", "Resolved", "Rejected"];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const fmt = ms => ms ? new Date(ms).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "";
+
+if (firebaseConfig.apiKey === "AIzaSyCguVCQroHOiQjkEDK21sd15DpwdEoEzNE") { $("configWarn").hidden = false; }
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let user = null, isAdmin = false, complaints = [], unsub = null, signupMode = false, threads = {};
+
+/* ---------- Auth ---------- */
+function setAuthMode(signup) {
+  signupMode = signup;
+  $("authTitle").textContent = signup ? "Create account" : "Sign in";
+  $("authSubmit").textContent = signup ? "Create account" : "Sign in";
+  $("authSwitchText").textContent = signup ? "Already registered?" : "No account yet?";
+  $("authSwitch").textContent = signup ? "Sign in" : "Create one";
+  $("password").autocomplete = signup ? "new-password" : "current-password";
+  $("authErr").hidden = true;
+}
+$("authSwitch").onclick = () => setAuthMode(!signupMode);
+
+$("authForm").onsubmit = async e => {
+  e.preventDefault();
+  $("authErr").hidden = true;
+  const email = $("email").value.trim(), pw = $("password").value;
+  try {
+    if (signupMode) await createUserWithEmailAndPassword(auth, email, pw);
+    else await signInWithEmailAndPassword(auth, email, pw);
+  } catch (err) {
+    const map = {
+      "auth/invalid-credential": "Email or password is incorrect.",
+      "auth/email-already-in-use": "That email already has an account. Sign in instead.",
+      "auth/weak-password": "Use a password with at least 6 characters.",
+      "auth/invalid-email": "Enter a valid email address."
+    };
+    $("authErr").textContent = map[err.code] || "Couldn't sign in. Check your connection and Firebase setup.";
+    $("authErr").hidden = false;
+  }
+};
+$("signOutBtn").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, async u => {
+  user = u; isAdmin = false;
+  if (unsub) { unsub(); unsub = null; }
+  clearThreads();
+  complaints = [];
+  if (!u) {
+    $("authView").hidden = false; $("appView").hidden = true; $("who").hidden = true;
+    return;
+  }
+  try { isAdmin = (await getDoc(doc(db, "admins", u.uid))).exists(); } catch { isAdmin = false; }
+  $("authView").hidden = true; $("appView").hidden = false; $("who").hidden = false;
+  $("whoText").textContent = `${u.email}${isAdmin ? " · Administrator" : ""}`;
+  $("tabList").textContent = isAdmin ? "All complaints" : "My complaints";
+  $("listTitle").textContent = isAdmin ? "All complaints" : "My complaints";
+  showTab("new");
+  subscribe();
+});
+
+/* ---------- Tabs ---------- */
+function showTab(which) {
+  const isNew = which === "new";
+  $("paneNew").hidden = !isNew; $("paneList").hidden = isNew;
+  $("tabNew").setAttribute("aria-selected", isNew);
+  $("tabList").setAttribute("aria-selected", !isNew);
+}
+$("tabNew").onclick = () => showTab("new");
+$("tabList").onclick = () => showTab("list");
+
+/* ---------- Submit a complaint ---------- */
+const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no look-alike characters
+function makeRef() {
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  const code = [...bytes].map(b => ALPHABET[b % ALPHABET.length]).join("");
+  return `CMP-${new Date().getFullYear()}-${code}`;
+}
+
+// The reference is the document ID, so it is unique by construction.
+// The transaction checks the ID is free and retries with a new one on a collision.
+async function createComplaint(data) {
+  for (let i = 0; i < 5; i++) {
+    const ref = makeRef();
+    const d = doc(db, "complaints", ref);
+    const created = await runTransaction(db, async tx => {
+      if ((await tx.get(d)).exists()) return false;
+      const now = Date.now();
+      tx.set(d, {
+        ref, uid: user.uid, email: user.email,
+        subject: data.subject, category: data.category, description: data.description,
+        status: "Submitted", adminNote: "",
+        createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+        history: [{ status: "Submitted", note: "Complaint received", at: now }]
+      });
+      return true;
+    });
+    if (created) return ref;
+  }
+  throw new Error("Could not generate a unique reference. Try again.");
+}
+
+$("description").oninput = e => { $("charCount").textContent = e.target.value.length; };
+
+$("complaintForm").onsubmit = async e => {
+  e.preventDefault();
+  $("formErr").hidden = true;
+  const subject = $("subject").value.trim(), category = $("category").value, description = $("description").value.trim();
+  if (!subject || !category || description.length < 10) {
+    $("formErr").textContent = "Add a subject, pick a category, and describe the issue in at least 10 characters.";
+    $("formErr").hidden = false; return;
+  }
+  $("submitBtn").disabled = true;
+  try {
+    const ref = await createComplaint({ subject, category, description });
+    $("receiptRef").textContent = ref; $("receipt").hidden = false;
+    $("complaintForm").reset(); $("charCount").textContent = "0";
+    $("receipt").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (err) {
+    $("formErr").textContent = "Couldn't submit your complaint. " + (err.code === "permission-denied" ? "You don't have permission. Check the Firestore rules." : err.message);
+    $("formErr").hidden = false;
+  } finally { $("submitBtn").disabled = false; }
+};
+$("copyRef").onclick = async () => {
+  try { await navigator.clipboard.writeText($("receiptRef").textContent); $("copyRef").textContent = "Copied"; }
+  catch { $("copyRef").textContent = "Select and copy manually"; }
+  setTimeout(() => $("copyRef").textContent = "Copy reference", 2000);
+};
+
+/* ---------- Live list (users: own only · admins: everything) ---------- */
+function subscribe() {
+  const col = collection(db, "complaints");
+  const q = isAdmin ? col : query(col, where("uid", "==", user.uid));
+  unsub = onSnapshot(q, snap => {
+    $("listErr").hidden = true;
+    complaints = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.createdAt?.toMillis?.() ?? Date.now()) - (a.createdAt?.toMillis?.() ?? Date.now()));
+    render();
+  }, err => {
+    $("listErr").textContent = "Couldn't load complaints: " + err.message;
+    $("listErr").hidden = false;
+  });
+}
+
+/* ---------- Search + filter ---------- */
+$("q").oninput = render;
+$("statusFilter").onchange = render;
+
+function render() {
+  const term = $("q").value.trim().toLowerCase(), st = $("statusFilter").value;
+  const rows = complaints.filter(c =>
+    (!st || c.status === st) &&
+    (!term || [c.ref, c.subject, c.description, c.category, c.email].some(f => (f || "").toLowerCase().includes(term)))
+  );
+  $("listLead").textContent = isAdmin
+    ? `${rows.length} of ${complaints.length} complaints shown. Search by reference, subject, category or email.`
+    : `${rows.length} of ${complaints.length} complaints shown. Search by reference number, subject or description.`;
+
+  if (!rows.length) {
+    $("list").innerHTML = `<div class="card empty">${complaints.length
+      ? "No complaints match your search or filter."
+      : "No complaints yet. Use <strong>New complaint</strong> to send your first one."}</div>`;
+    return;
+  }
+  // Keep admin edits intact when a snapshot arrives while a row is open
+  const openKeys = new Set([...document.querySelectorAll("#list details[open]")].map(d => `${d.dataset.kind}:${d.dataset.id}`));
+  const replyDrafts = {};
+  document.querySelectorAll("#list .reply").forEach(f => { replyDrafts[f.dataset.id] = f.querySelector("input").value; });
+  const focusedReply = document.activeElement?.closest?.(".reply")?.dataset.id;
+  const drafts = {};
+  document.querySelectorAll("#list .admin-box").forEach(b => {
+    drafts[b.dataset.id] = { s: b.querySelector("select").value, n: b.querySelector("input").value };
+  });
+
+  $("list").innerHTML = rows.map(c => {
+    const dr = drafts[c.id];
+    const hist = (c.history || []).slice().reverse().map(h =>
+      `<li><strong>${esc(h.status)}</strong> · ${fmt(h.at)}${h.note ? ` — ${esc(h.note)}` : ""}</li>`).join("");
+    return `<article class="card">
+      <div class="item-head">
+        <div>
+          <div class="ref-sm">${esc(c.ref)}</div>
+          <div class="meta">${esc(c.category)} · ${fmt(c.createdAt?.toMillis?.())}${isAdmin ? ` · ${esc(c.email)}` : ""}</div>
+        </div>
+        <span class="badge st-${esc(c.status)}">${esc(c.status)}</span>
+      </div>
+      <h2 style="margin:10px 0 0">${esc(c.subject)}</h2>
+      <p class="desc">${esc(c.description)}</p>
+      ${c.adminNote ? `<div class="meta"><strong>Latest update:</strong> ${esc(c.adminNote)}</div>` : ""}
+      <details data-kind="hist" data-id="${esc(c.id)}" ${openKeys.has(`hist:${c.id}`) ? "open" : ""}><summary>Progress history</summary><ol class="hist">${hist}</ol></details>
+      <details data-kind="chat" data-id="${esc(c.id)}" ${openKeys.has(`chat:${c.id}`) ? "open" : ""}>
+        <summary>Conversation</summary>
+        <div class="msgs" id="thread-${esc(c.id)}" aria-live="polite"></div>
+        <form class="reply" data-id="${esc(c.id)}">
+          <input maxlength="1000" placeholder="Write a message…" aria-label="Message about ${esc(c.ref)}">
+          <button type="submit">Send</button>
+        </form>
+      </details>
+      ${isAdmin ? `<div class="admin-box" data-id="${esc(c.id)}">
+        <div class="row">
+          <div><label style="margin-top:0">Update note (visible to the user)</label><input maxlength="300" value="${esc(dr ? dr.n : "")}"></div>
+          <div><label style="margin-top:0">Status</label>
+            <select>${STATUSES.map(s => `<option ${s === (dr ? dr.s : c.status) ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+        </div>
+        <p style="margin-bottom:0"><button data-save="${esc(c.id)}">Save status</button></p>
+      </div>` : ""}
+    </article>`;
+  }).join("");
+  rows.forEach(c => {
+    const f = document.querySelector(`.reply[data-id="${c.id}"]`);
+    if (f && replyDrafts[c.id]) f.querySelector("input").value = replyDrafts[c.id];
+    if (openKeys.has(`chat:${c.id}`)) { openThread(c.id); renderThread(c.id); }
+  });
+  if (focusedReply) document.querySelector(`.reply[data-id="${focusedReply}"] input`)?.focus();
+}
+
+/* ---------- Admin: update status ---------- */
+$("list").addEventListener("click", async e => {
+  const id = e.target.dataset?.save;
+  if (!id) return;
+  const box = e.target.closest(".admin-box");
+  const status = box.querySelector("select").value, note = box.querySelector("input").value.trim();
+  e.target.disabled = true; e.target.textContent = "Saving…";
+  try {
+    await updateDoc(doc(db, "complaints", id), {
+      status, adminNote: note, updatedAt: serverTimestamp(),
+      history: arrayUnion({ status, note, at: Date.now() })
+    });
+  } catch (err) {
+    $("listErr").textContent = "Couldn't update status: " + err.message; $("listErr").hidden = false;
+    e.target.disabled = false; e.target.textContent = "Save status";
+  }
+});
+
+/* ---------- Conversation threads (complaints/{ref}/messages) ---------- */
+// A thread is loaded only when its panel is opened, which keeps Firestore reads low.
+function clearThreads() {
+  Object.values(threads).forEach(t => t.unsub());
+  threads = {};
+}
+function openThread(id) {
+  if (threads[id]) return;
+  const q = query(collection(db, "complaints", id, "messages"), orderBy("createdAt"));
+  threads[id] = {
+    msgs: [],
+    unsub: onSnapshot(q, snap => {
+      threads[id].msgs = snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
+      renderThread(id);
+    }, err => {
+      const el = $("thread-" + id);
+      if (el) el.innerHTML = `<div class="meta">Couldn't load messages: ${esc(err.message)}</div>`;
+    })
+  };
+}
+function renderThread(id) {
+  const el = $("thread-" + id);
+  if (!el) return;
+  const msgs = threads[id]?.msgs || [];
+  const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+  el.innerHTML = msgs.length ? msgs.map(m => {
+    const mine = m.uid === user.uid;
+    const by = mine ? "You" : (m.role === "admin" ? "Administrator" : "User");
+    return `<div class="msg-b ${mine ? "mine" : ""}"><span class="by">${by} · ${fmt(m.createdAt?.toMillis?.())}</span>${esc(m.text)}</div>`;
+  }).join("") : `<div class="meta">No messages yet. Write one below.</div>`;
+  if (atBottom) el.scrollTop = el.scrollHeight;
+}
+
+// <details> "toggle" doesn't bubble, so listen in the capture phase
+$("list").addEventListener("toggle", e => {
+  const d = e.target;
+  if (d.dataset?.kind === "chat" && d.open) { openThread(d.dataset.id); renderThread(d.dataset.id); }
+}, true);
+
+$("list").addEventListener("submit", async e => {
+  const f = e.target.closest(".reply");
+  if (!f) return;
+  e.preventDefault();
+  const input = f.querySelector("input"), text = input.value.trim();
+  if (!text) return;
+  const btn = f.querySelector("button");
+  btn.disabled = true; input.value = "";
+  try {
+    await addDoc(collection(db, "complaints", f.dataset.id, "messages"), {
+      uid: user.uid, role: isAdmin ? "admin" : "user", text, createdAt: serverTimestamp()
+    });
+  } catch (err) {
+    input.value = text;
+    $("listErr").textContent = "Couldn't send message: " + err.message; $("listErr").hidden = false;
+  } finally { btn.disabled = false; }
+});
+
+setAuthMode(false);
+</script>
+</body>
+</html>
