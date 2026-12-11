@@ -1,0 +1,86 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function canAccessComplaint(complaintId) {
+      return isAdmin()
+        || (signedIn()
+          && exists(/databases/$(database)/documents/complaints/$(complaintId))
+          && get(/databases/$(database)/documents/complaints/$(complaintId)).data.uid == request.auth.uid);
+    }
+
+    function validNewComplaint(complaintId) {
+      return request.resource.data.keys().hasAll([
+          'ref', 'uid', 'email', 'subject', 'category', 'description',
+          'status', 'adminNote', 'createdAt', 'updatedAt', 'history'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'ref', 'uid', 'email', 'subject', 'category', 'description',
+          'status', 'adminNote', 'createdAt', 'updatedAt', 'history'
+        ])
+        && request.resource.data.ref == complaintId
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.subject is string
+        && request.resource.data.subject.size() > 0
+        && request.resource.data.subject.size() <= 100
+        && request.resource.data.category in [
+          'Service quality', 'Billing', 'Staff conduct', 'Facilities', 'Suggestion', 'Other'
+        ]
+        && request.resource.data.description is string
+        && request.resource.data.description.size() >= 10
+        && request.resource.data.description.size() <= 2000
+        && request.resource.data.status == 'Submitted'
+        && request.resource.data.adminNote == ''
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.history is list
+        && request.resource.data.history.size() == 1
+        && request.resource.data.history[0] is map
+        && request.resource.data.history[0].keys().hasAll(['status', 'note', 'at'])
+        && request.resource.data.history[0].keys().hasOnly(['status', 'note', 'at'])
+        && request.resource.data.history[0].status == 'Submitted'
+        && request.resource.data.history[0].note == 'Complaint received'
+        && request.resource.data.history[0].at is int;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if signedIn() && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /complaints/{complaintId} {
+      allow get: if signedIn()
+        && (!exists(/databases/$(database)/documents/complaints/$(complaintId))
+          || isAdmin()
+          || resource.data.uid == request.auth.uid);
+      allow list: if signedIn() && (isAdmin() || resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && validNewComplaint(complaintId);
+      allow update, delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if canAccessComplaint(complaintId);
+        allow create: if signedIn()
+          && canAccessComplaint(complaintId)
+          && request.resource.data.keys().hasAll(['uid', 'role', 'text', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['uid', 'role', 'text', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && ((isAdmin() && request.resource.data.role == 'admin')
+            || (!isAdmin() && request.resource.data.role == 'user'))
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
