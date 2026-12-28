@@ -233,7 +233,7 @@ $("authForm").onsubmit = async e => {
       "auth/weak-password": "Use a password with at least 6 characters.",
       "auth/invalid-email": "Enter a valid email address."
     };
-    $("authErr").textContent = map[err.code] || "Couldn't sign in. Check your connection and Firebase setup.";
+    $("authErr").textContent = map[err.code] || "Couldn't sign in." + err.message;
     $("authErr").hidden = false;
   }
 };
