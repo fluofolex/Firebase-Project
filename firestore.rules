@@ -28,7 +28,7 @@ service cloud.firestore {
         && request.resource.data.subject is string && request.resource.data.subject.size() > 0 && request.resource.data.subject.size() <= 100
         && request.resource.data.description is string && request.resource.data.description.size() >= 10 && request.resource.data.description.size() <= 2000;
 
-      // Kept for direct admin updates. Change to "if false" once the Cloud Function is the only path.
+      // Admin status updates are written directly by the web app and restricted to these fields.
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','adminNote','updatedAt','history'])
         && request.resource.data.status in ['Submitted','In review','Resolved','Rejected'];

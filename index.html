@@ -177,8 +177,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
-import { getFirestore, doc, getDoc, collection, query, where, onSnapshot, runTransaction, serverTimestamp, addDoc, orderBy }
+import { getFirestore, doc, getDoc, collection, query, where, onSnapshot, runTransaction, serverTimestamp, addDoc, orderBy, updateDoc, arrayUnion }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ---------- 1. Paste your Firebase web app config here ---------- */
@@ -202,8 +201,6 @@ if (firebaseConfig.apiKey === "AIzaSyCguVCQroHOiQjkEDK21sd15DpwdEoEzNE") { $("co
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const functions = getFunctions(app);
-const updateComplaintStatus = httpsCallable(functions, "updateComplaintStatus");
 
 let user = null, isAdmin = false, complaints = [], unsub = null, signupMode = false, threads = {};
 
@@ -419,19 +416,23 @@ $("list").addEventListener("click", async e => {
   const box = e.target.closest(".admin-box");
   const status = box.querySelector("select").value, note = box.querySelector("input").value.trim();
   e.target.disabled = true; e.target.textContent = "Saving…";
-  try { 
-    await updateComplaintStatus({ complaintId: id, status, note }); 
-  }
-catch (err) { $("listErr").textContent = "Couldn't update status: " + err.message; $("listErr").hidden = false; 
-}
-finally { e.target.disabled = false; e.target.textContent = "Save status"; 
-}
-  /*try {
-    await updateComplaintStatus({ complaintId: id, status, note });
+  try {
+    await updateDoc(doc(db, "complaints", id), {
+      status,
+      adminNote: note,
+      updatedAt: serverTimestamp(),
+      history: arrayUnion({ status, note, at: Date.now() })
+    });
   } catch (err) {
-    $("listErr").textContent = "Couldn't update status: " + err.message; $("listErr").hidden = false;
-    e.target.disabled = false; e.target.textContent = "Save status";
-  }*/
+    const reason = err.code === "permission-denied"
+      ? "Your account may not have administrator access, or the deployed Firestore rules do not allow this update."
+      : err.message;
+    $("listErr").textContent = "Couldn't update status: " + reason;
+    $("listErr").hidden = false;
+  } finally {
+    e.target.disabled = false;
+    e.target.textContent = "Save status";
+  }
 });
 
 /* ---------- Conversation threads (complaints/{ref}/messages) ---------- */
