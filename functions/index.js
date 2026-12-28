@@ -7,8 +7,14 @@ initializeApp();
 const db = getFirestore();
 const STATUSES = new Set(["Submitted", "In review", "Resolved", "Rejected"]);
 const REF_PATTERN = /^CMP-\d{4}-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/;
+// Same cutoff as firestore.rules: expiry date 2027, 2, 3 at end of day Lagos time.
+// Date.UTC uses zero-based months, so subtract 1 from the month number.
+const ACCESS_END = Date.UTC(2027, 2 - 1, 3, 23, 0, 0);
 
 exports.updateComplaintStatus = onCall(async request => {
+  if (Date.now() >= ACCESS_END) {
+    throw new HttpsError("failed-precondition", "Firestore access period has ended.");
+  }
   const uid = request.auth && request.auth.uid;
   if (!uid) {
     throw new HttpsError("unauthenticated", "Sign in to update a complaint.");

@@ -2,18 +2,20 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Expiry date in year, month, day format: 2027, 2, 3 (end of day Lagos time).
+    function accessOpen() { return request.time < timestamp.date(2027, 2, 3) + duration.value(23, 'h'); }
     function signedIn() { return request.auth != null; }
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
 
     match /admins/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
+      allow read: if accessOpen() && signedIn() && request.auth.uid == uid;
       allow write: if false;
     }
 
     match /complaints/{ref} {
-      allow read: if isAdmin() || (signedIn() && (resource == null || resource.data.uid == request.auth.uid));
+      allow read: if accessOpen() && (isAdmin() || (signedIn() && (resource == null || resource.data.uid == request.auth.uid)));
 
-      allow create: if signedIn()
+      allow create: if accessOpen() && signedIn()
         && request.resource.data.keys().hasOnly(['ref','uid','email','subject','category','description','status','adminNote','createdAt','updatedAt','history'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.email == request.auth.token.email
@@ -29,7 +31,7 @@ service cloud.firestore {
         && request.resource.data.description is string && request.resource.data.description.size() >= 10 && request.resource.data.description.size() <= 2000;
 
       // Admin status updates are written directly by the web app and restricted to these fields.
-      allow update: if isAdmin()
+      allow update: if accessOpen() && isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','adminNote','updatedAt','history'])
         && request.resource.data.status in ['Submitted','In review','Resolved','Rejected'];
 
@@ -40,9 +42,9 @@ service cloud.firestore {
           return get(/databases/$(database)/documents/complaints/$(ref)).data.uid;
         }
 
-        allow read: if isAdmin() || (signedIn() && parentOwner() == request.auth.uid);
+        allow read: if accessOpen() && (isAdmin() || (signedIn() && parentOwner() == request.auth.uid));
 
-        allow create: if signedIn()
+        allow create: if accessOpen() && signedIn()
           && (isAdmin() || parentOwner() == request.auth.uid)
           && request.resource.data.keys().hasOnly(['uid','role','text','createdAt'])
           && request.resource.data.uid == request.auth.uid
