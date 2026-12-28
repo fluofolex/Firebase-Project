@@ -419,12 +419,19 @@ $("list").addEventListener("click", async e => {
   const box = e.target.closest(".admin-box");
   const status = box.querySelector("select").value, note = box.querySelector("input").value.trim();
   e.target.disabled = true; e.target.textContent = "Saving…";
-  try {
+  try { 
+    await updateComplaintStatus({ complaintId: id, status, note }); 
+  }
+catch (err) { $("listErr").textContent = "Couldn't update status: " + err.message; $("listErr").hidden = false; 
+}
+finally { e.target.disabled = false; e.target.textContent = "Save status"; 
+}
+  /*try {
     await updateComplaintStatus({ complaintId: id, status, note });
   } catch (err) {
     $("listErr").textContent = "Couldn't update status: " + err.message; $("listErr").hidden = false;
     e.target.disabled = false; e.target.textContent = "Save status";
-  }
+  }*/
 });
 
 /* ---------- Conversation threads (complaints/{ref}/messages) ---------- */
